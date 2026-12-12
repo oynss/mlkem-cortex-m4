@@ -1,0 +1,22 @@
+# Build artifacts
+build/
+*.o
+*.a
+*.so
+*.elf
+*.hex
+*.bin
+*.exe
+*.out
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Debug files
+*.log
+*.map
+
+# Operating system files
+.DS_Store
+Thumbs.db
