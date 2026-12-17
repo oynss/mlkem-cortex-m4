@@ -12,5 +12,10 @@ uint64_t rotl64(uint64_t value, unsigned int n);
 
 void keccak_theta(uint64_t state[KECCAK_LANES]);
 void keccak_rho(uint64_t state[KECCAK_LANES]);
+void keccak_pi(uint64_t state[KECCAK_LANES]);
+void keccak_chi(uint64_t state[KECCAK_LANES]);
+void keccak_iota(uint64_t state[KECCAK_LANES], uint8_t round);
+
+void keccak_f1600(uint64_t state[KECCAK_LANES]);
 
 #endif
