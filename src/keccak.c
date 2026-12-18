@@ -133,3 +133,130 @@ void keccak_f1600(uint64_t state[KECCAK_LANES])
         keccak_iota(state, k);
     }
 }
+
+void keccak_xor_byte(uint64_t state[KECCAK_LANES],
+                     uint8_t byte, 
+                     unsigned int index)
+{
+    unsigned int lane = index / 8;
+    unsigned int shift = (index % 8) * 8;
+    state[lane] ^= (uint64_t)byte << shift;
+}
+
+uint8_t keccak_get_byte(const uint64_t state[KECCAK_LANES],
+                     unsigned int index)
+{
+    unsigned int lane = index / 8;
+    unsigned int shift = (index % 8) * 8;
+
+    return (uint8_t)((state[lane] >> shift) & 0xFF);
+}
+
+void keccak_absorb(uint64_t state[KECCAK_LANES],
+                   const uint8_t *input,
+                   size_t input_len,
+                   unsigned int rate,
+                   uint8_t suffix)
+{
+    memset(state, 0, KECCAK_LANES * sizeof(uint64_t));
+
+    while(input_len >= rate)
+    {
+        for (unsigned int i = 0; i < rate; i++)
+        {
+            keccak_xor_byte(state, input[i], i);
+        }
+
+        keccak_f1600(state);
+
+        input += rate;
+        input_len -= rate;
+    }
+
+    for (unsigned int i = 0; i < input_len; i++)
+    {
+        keccak_xor_byte(state, input[i], i);
+    }
+
+    keccak_xor_byte(state, suffix, (unsigned int)input_len);
+    keccak_xor_byte(state, 0x80, rate - 1);
+
+    keccak_f1600(state);
+}
+
+void keccak_squeeze(uint64_t state[KECCAK_LANES],
+                    uint8_t *output,
+                    size_t output_len,
+                    unsigned int rate)
+{
+    while (output_len > 0)
+    {
+        size_t block_size = (output_len < rate) ? output_len : rate;
+
+        for (unsigned int i = 0; i < block_size; i++)
+        {
+            output[i] = keccak_get_byte(state, i);
+        }
+
+        output += block_size;
+
+        output_len -= block_size;
+
+        if(output_len > 0)
+        {
+            keccak_f1600(state);
+        }
+    }
+}                    
+
+void sha3_256(uint8_t output[SHA3_256_OUTPUT_SIZE],
+              const uint8_t *input,
+              size_t input_len)
+{
+    uint64_t state[KECCAK_LANES];
+
+    keccak_absorb(state, input, input_len, SHA3_256_RATE, SHA3_SUFFIX);
+
+    keccak_squeeze(state, output, SHA3_256_OUTPUT_SIZE, SHA3_256_RATE);
+}
+
+void sha3_512(uint8_t output[SHA3_512_OUTPUT_SIZE],
+              const uint8_t *input,
+              size_t input_len)
+{
+    uint64_t state[KECCAK_LANES];
+
+    keccak_absorb(state, input, input_len,
+                  SHA3_512_RATE, SHA3_SUFFIX);
+
+    keccak_squeeze(state, output,
+                   SHA3_512_OUTPUT_SIZE, SHA3_512_RATE);
+}
+
+void shake128(uint8_t *output,
+              size_t output_len,
+              const uint8_t *input,
+              size_t input_len)
+{
+    uint64_t state[KECCAK_LANES];
+
+    keccak_absorb(state, input, input_len,
+                  SHAKE128_RATE, SHAKE_SUFFIX);
+
+    keccak_squeeze(state, output,
+                   output_len, SHAKE128_RATE);
+}
+
+void shake256(uint8_t *output,
+              size_t output_len,
+              const uint8_t *input,
+              size_t input_len)
+{
+    uint64_t state[KECCAK_LANES];
+
+    keccak_absorb(state, input, input_len,
+                  SHAKE256_RATE, SHAKE_SUFFIX);
+
+    keccak_squeeze(state, output,
+                   output_len, SHAKE256_RATE);
+}
